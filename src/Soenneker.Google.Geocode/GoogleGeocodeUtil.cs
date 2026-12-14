@@ -26,22 +26,14 @@ public sealed class GoogleGeocodeUtil : IGoogleGeocodeUtil
 
     public async ValueTask<List<Result>?> GetResults(string address, CancellationToken cancellationToken = default)
     {
-        var geocodeRequest = new AddressGeocodeRequest
-        {
-            Key = _apiKey,
-            Address = address
-        };
-
-        GeocodeResponse? geocodeResponse = await GoogleMaps.Geocode.AddressGeocode.QueryAsync(geocodeRequest, cancellationToken).NoSync();
-
+        GeocodeResponse? geocodeResponse = await Query(address, cancellationToken).NoSync();
         return geocodeResponse?.Results.ToList();
     }
 
     public async ValueTask<Result?> GetResult(string address, CancellationToken cancellationToken = default)
     {
-        List<Result>? results = await GetResults(address, cancellationToken).NoSync();
-
-        return results?.FirstOrDefault();
+        GeocodeResponse? response = await Query(address, cancellationToken).NoSync();
+        return response?.Results.FirstOrDefault();
     }
 
     public async ValueTask<string?> GetPlaceId(string address, CancellationToken cancellationToken = default)
@@ -49,5 +41,11 @@ public sealed class GoogleGeocodeUtil : IGoogleGeocodeUtil
         Result? result = await GetResult(address, cancellationToken).NoSync();
 
         return result?.PlaceId;
+    }
+
+    private Task<GeocodeResponse> Query(string address, CancellationToken cancellationToken)
+    {
+        var request = new AddressGeocodeRequest { Key = _apiKey, Address = address };
+        return GoogleMaps.Geocode.AddressGeocode.QueryAsync(request, cancellationToken);
     }
 }
